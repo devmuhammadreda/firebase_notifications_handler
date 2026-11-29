@@ -1,10 +1,12 @@
 # [FirebaseNotificationsHandler](https://pub.dev/packages/firebase_notifications_handler) For Flutter
 [![pub package](https://img.shields.io/pub/v/firebase_notifications_handler.svg)](https://pub.dev/packages/firebase_notifications_handler)
+[![downloads](https://img.shields.io/pub/dm/firebase_notifications_handler)](https://pub.dev/packages/firebase_notifications_handler)
 [![likes](https://img.shields.io/pub/likes/firebase_notifications_handler)](https://pub.dev/packages/firebase_notifications_handler/score)
-[![popularity](https://img.shields.io/pub/popularity/firebase_notifications_handler)](https://pub.dev/packages/firebase_notifications_handler/score)
 [![pub points](https://img.shields.io/pub/points/firebase_notifications_handler)](https://pub.dev/packages/firebase_notifications_handler/score)
-[![code size](https://img.shields.io/github/languages/code-size/rithik-dev/firebase_notifications_handler)](https://github.com/rithik-dev/firebase_notifications_handler)
 [![license MIT](https://img.shields.io/badge/license-MIT-purple.svg)](https://opensource.org/licenses/MIT)
+
+<a href="https://rithikbhandari.dev" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/portfolio-rithikbhandari.dev-6C63FF?style=for-the-badge" alt="portfolio"></a>
+<a href="https://pub.dev/publishers/rithikbhandari.dev/packages" target="_blank" rel="noopener"><img src="https://img.shields.io/pub/publisher/firebase_notifications_handler?style=for-the-badge" alt="publisher"></a>
 
 ---
 
@@ -19,6 +21,7 @@ The package uses a widget-based approach, and exposes a widget to handle the not
 - **[📷 Screenshots](#-screenshots)**
 - **[✨ Features](#-features)**
 - **[🛫 Migration Guides](#-migration-guides)**  
+  - [Migration Guide from v2.x to v3.x+](#migration-guide-from-v2x-to-v3x)
   - [Migration Guide from v1.x to v2.x+](#migration-guide-from-v1x-to-v2x)
 - **[🚀 Getting Started](#-getting-started)**
 - **[🛠️ Platform-specific Setup](#%EF%B8%8F-platform-specific-setup)**  
@@ -36,7 +39,7 @@ The package uses a widget-based approach, and exposes a widget to handle the not
   - [Notification image not showing if app in background or terminated even when passed on Android device](#notification-image-not-showing-if-app-in-background-or-terminated-even-when-passed-on-android-device)
   - [Custom sounds in Android work in debug mode but not in release mode](#custom-sounds-in-android-work-in-debug-mode-but-not-in-release-mode)
 - **[🎯 Sample Usage](#-sample-usage)**
-- **[👤 Collaborators](#-collaborators)**
+- **[👤 Author](#-author)**
 
 ---
 
@@ -44,7 +47,7 @@ The package uses a widget-based approach, and exposes a widget to handle the not
 
 | App In Foreground | App In Background | Expanded Notification |
 |-----------------------------------|-------------------------------------|-------------------------------------|
-| <img src="https://github.com/user-attachments/assets/9823e0df-1475-4bc4-ab1b-d755ec703b76" height="500"> | <img src="https://github.com/user-attachments/assets/3551f0da-5508-4fd0-83c8-d239e7062c7e" height="500"> | <img src="https://github.com/user-attachments/assets/e45e443b-cb55-483a-81f5-dc8b1d5b3dab" height="500"> |
+| <img src="https://github.com/rithik-dev/firebase_notifications_handler/raw/master/screenshots/unpublished/foreground.webp" height="500"> | <img src="https://github.com/rithik-dev/firebase_notifications_handler/raw/master/screenshots/unpublished/background.webp" height="500"> | <img src="https://github.com/rithik-dev/firebase_notifications_handler/raw/master/screenshots/published/notification.webp" height="500"> |
 
 ---
 
@@ -63,6 +66,37 @@ The package uses a widget-based approach, and exposes a widget to handle the not
 ---
 
 # 🛫 Migration Guides
+
+## Migration Guide from v2.x to v3.x+
+
+### 1. Minimum SDK versions raised
+- Requires Dart 3.10 / Flutter 3.38.1 or newer, up from Dart 3.3 / Flutter 3.19.
+- Android `minSdk` must be at least 24.
+
+### 2. Android now requires core library desugaring
+`flutter_local_notifications` 22 requires the consuming app to enable desugaring and compile against Java 17. Without it the build fails with `Dependency ':flutter_local_notifications' requires core library desugaring to be enabled`. See [Platform-Specific Setup → Android](#android) for the exact configuration.
+
+### 3. `sendLocalNotification` no longer takes `uiLocalNotificationDateInterpretation`
+`UILocalNotificationDateInterpretation` was removed upstream in `flutter_local_notifications` v22, so the parameter is gone. Remove the argument from your calls — there is no replacement:
+```dart
+await FirebaseNotificationsHandler.sendLocalNotification(
+  id,
+  notificationDetails: details,
+  scheduledDateTime: when,
+  androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+  // uiLocalNotificationDateInterpretation: ...,  <-- delete this line
+);
+```
+
+### 4. Re-exported plugins had major upgrades
+This package re-exports `firebase_messaging` and `flutter_local_notifications`, so their breaking changes reach your code directly. `firebase_messaging` moved 15 → 16 and `flutter_local_notifications` 18 → 22; most notably the latter moved `show`, `zonedSchedule` and `initialize` to named parameters.
+
+### 5. Localized notifications
+Messages sent with `title_loc_key` / `body_loc_key` carry no title or body, so they previously rendered blank. Provide `titleGetter` / `bodyGetter` in `LocalNotificationsConfiguration` to resolve them against your app's own localizations.
+
+For more details, refer to the [CHANGELOG](https://github.com/rithik-dev/firebase_notifications_handler/blob/master/CHANGELOG.md).
+
+---
 
 ## Migration Guide from v1.x to v2.x+
 
@@ -150,9 +184,32 @@ void main() async {
 # 🛠️ Platform-Specific Setup
 
 ## Android
+> [!IMPORTANT]
+> `flutter_local_notifications` requires **core library desugaring**. Without it the build fails with `Dependency ':flutter_local_notifications' requires core library desugaring to be enabled`. This applies even if you never schedule notifications. Android `minSdk` must also be at least 24.
+
+1. Enable desugaring in `android/app/build.gradle`:
+```gradle
+android {
+    compileOptions {
+        coreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+```
+
 > [!NOTE]
-> Refer to the platform specific setup for local notifications [here](https://pub.dev/packages/flutter_local_notifications#-android-setup)
-1. Add the following meta-data tags (if required) to define default values in `AndroidManifest.xml` under the `<application>` tag:
+> For the current `desugar_jdk_libs` version and the rest of the platform specific setup for local notifications, refer [here](https://pub.dev/packages/flutter_local_notifications#-android-setup)
+
+2. Add the following meta-data tags (if required) to define default values in `AndroidManifest.xml` under the `<application>` tag:
 ```xml
 <!-- Can add a default notification channel (if not sending a channel id when sending notification) -->
 <!-- If you don't specify a default channel id, and don't pass an id when sending notification, Android creates a default channel "Miscellaneous" -->
@@ -170,7 +227,7 @@ void main() async {
     android:resource="@color/notification_color" /> -->
 ```
 
-2. Add this `<intent-filter>` in the `<activity>` tag:
+3. Add this `<intent-filter>` in the `<activity>` tag:
 ```xml
 <intent-filter>
     <action android:name="FLUTTER_NOTIFICATION_CLICK" />
@@ -488,9 +545,11 @@ class _MainApp extends StatelessWidget {
 
 ---
 
-# 👤 Collaborators
+# 👤 Author
 
+Built and maintained by **Rithik Bhandari**, a mobile developer building cross-platform apps with Flutter.
 
-| Name | GitHub | Linkedin |
-|-----------------------------------|-------------------------------------|-------------------------------------|
-| Rithik Bhandari | [github/rithik-dev](https://github.com/rithik-dev) | [linkedin/rithik-bhandari](https://www.linkedin.com/in/rithik-bhandari) |
+- 🌐 Portfolio: **[rithikbhandari.dev](https://rithikbhandari.dev)**
+- 📦 More packages: [pub.dev/publishers/rithikbhandari.dev](https://pub.dev/publishers/rithikbhandari.dev/packages)
+- 💻 GitHub: [@rithik-dev](https://github.com/rithik-dev)
+- 💼 LinkedIn: [rithik-bhandari](https://www.linkedin.com/in/rithik-bhandari)

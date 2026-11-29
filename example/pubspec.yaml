@@ -1,21 +1,22 @@
 name: notifications_handler_demo
 description: "A new Flutter project."
 
-publish_to: "none"
+publish_to: 'none'
 
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.5.3
+  sdk: ^3.10.0
 
 dependencies:
-  easy_container: ^1.0.5+1
-  firebase_core: ^5.1.0
-  firebase_notifications_handler:
-    path: ../
   flutter:
     sdk: flutter
-  url_launcher: ^6.3.3
+
+  firebase_core: ^5.1.0
+  easy_container: ^1.0.8
+  url_launcher: ^6.3.2
+  firebase_notifications_handler:
+    path: "../"
 
 dev_dependencies:
   flutter_lints: ^6.0.0
